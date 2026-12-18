@@ -1,6 +1,12 @@
 # Subnet Lab
 
-Aula interativa em React sobre máscaras e sub-redes IPv4. São 11 etapas com uma explicação breve, um exemplo e um exercício imediatamente após o conceito.
+Bancada interativa em React para estudar máscaras e sub-redes IPv4, estruturada como a configuração da rede de uma escola.
+
+- **Programe o roteador** · converta prefixos e máscaras pelo peso dos bits.
+- **Ligue as salas de aula** · calcule limites, identifique endereços e teste a rota.
+- **Coloque a escola on-line** · dimensione blocos VLSM e conecte faixas aos setores.
+
+Cada explicação prepara uma ação. Respostas corretas liberam a próxima ação, e o mapa atualiza o estado da rede a cada missão entregue. As missões concluídas podem ser revisadas. O progresso fica salvo no navegador. O laboratório de prática livre está sempre disponível.
 
 ## Rodar localmente
 
@@ -11,21 +17,6 @@ npm ci
 npm run dev
 ```
 
-`npm test` verifica os cálculos IPv4. `npm run build` gera o site estático em `dist/`. Para abrir sem servidor, rode `npm run offline` e abra `dist/Subnet-Lab.html` no navegador.
+`npm test` verifica os cálculos IPv4 e o desbloqueio das missões. `npm run build` gera o site estático em `dist/`. Para abrir sem servidor, rode `npm run offline` e abra `dist/Subnet-Lab.html` no navegador.
 
-## Estrutura da aula
-
-- **Bits e máscaras** converte binário, prefixos e máscaras decimais.
-- **Limites da sub-rede** calcula a capacidade, a rede, o broadcast e a faixa de hosts.
-- **Planejamento com VLSM** escolhe e alinha blocos, com um exercício de alocação completo.
-- **Laboratório** mantém a prática livre de máscaras, FLSM e encaminhamento.
-
-O progresso é guardado por exercício neste navegador. Use o sumário ou o seletor de etapas para revisar um conceito.
-
-## Referências de design e ensino
-
-- [Curso de Arduino da Mariana](https://arduino-programming-course.mage.dev.br/cursos/arduino/estudar/) · Tela clara, título grande do slide, seletor de etapas acima, navegação embaixo e painel técnico escuro para o exemplo.
-- [H5P Course Presentation](https://h5p.org/presentation) · Exercício inserido na apresentação.
-- [OpenDSA, Virginia Tech](https://opendsax.cs.vt.edu/home/about) · Simulações que o estudante controla, como revelar a alocação de um bloco por vez.
-- [Runestone Academy](https://runestone.academy/ns/books/published/pretextguide/topic-interactive-exercises.html) · Dicas e devolutiva imediata para respostas de formatos diferentes.
-- [Alura](https://www.aluracursos.com/blog/como-calcular-mascaras-de-subred-de-forma-simple) · Método de conversão da máscara por pesos binários e cálculo do tamanho do bloco.
+O cálculo de máscaras segue a [explicação da Alura](https://www.aluracursos.com/blog/como-calcular-mascaras-de-subred-de-forma-simple).
