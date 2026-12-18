@@ -220,7 +220,7 @@ export function Simulator({ device }) {
     <header className="sim-heading">
       <div>
         <h1>Simulador de rede</h1>
-        <p className="lead">Configure as interfaces da escola e teste a comunicação entre PCs. Os pings são simulados dentro desta árvore IPv4.</p>
+        <p className="lead">Configure as interfaces da escola e teste a comunicação entre PCs. Use o mapa para editar os dispositivos e diagnosticar falhas de endereçamento.</p>
       </div>
       <div className="sim-score"><strong>{total}/{challenges.length}</strong><span>cenários validados</span></div>
     </header>

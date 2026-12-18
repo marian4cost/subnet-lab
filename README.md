@@ -20,3 +20,12 @@ npm run dev
 `npm test` verifica os cálculos IPv4 e o desbloqueio das missões. `npm run build` gera o site estático em `dist/`. Para abrir sem servidor, rode `npm run offline` e abra `dist/Subnet-Lab.html` no navegador.
 
 O cálculo de máscaras segue a [explicação da Alura](https://www.aluracursos.com/blog/como-calcular-mascaras-de-subred-de-forma-simple).
+
+## Simulador de rede
+
+Abra **Simulador** ou clique num dispositivo no mapa da escola. A bancada tem três portas de roteador e seis PCs. Edite IP, máscara e gateway, aplique a configuração e teste um ping entre dois PCs.
+
+- **Encontre as falhas** apresenta três erros iniciais de endereçamento para diagnosticar pelas dicas do ping.
+- **Monte do zero** deixa as configurações em branco para praticar VLSM. Valide a topologia inteira ao fim.
+
+O modelo é local e didático. As três LANs são cabeadas e o único roteador encaminha entre redes diretamente conectadas. Cada cenário salva sua própria configuração no navegador.
