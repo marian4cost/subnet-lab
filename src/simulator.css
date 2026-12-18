@@ -55,6 +55,8 @@
 .sim-console { margin-top: 14px; }
 .sim-ping-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto; gap: 8px; align-items: end; }
 .sim-result { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; margin: 12px 0 0; border-radius: 6px; }
+.sim-result.success { color: #19543c; background: #e6f4ec; }
+.sim-result.retry { color: #784028; background: #fff1e8; }
 .sim-result svg { flex: 0 0 20px; }
 .sim-result p { margin-top: 3px; }
 .sim-result-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }

@@ -8,13 +8,23 @@ import './simulator.css'
 const storageKey = 'subnet-lab-network-v1'
 const roomNames = Object.fromEntries(rooms.map(room => [room.id, room.name]))
 
-function loadNetworks() {
+function readSavedState() {
   let saved
   try { saved = JSON.parse(localStorage.getItem(storageKey)) } catch { /* Use os exercícios iniciais. */ }
+  return saved
+}
+
+function loadNetworks() {
+  const saved = readSavedState()
   return Object.fromEntries(challenges.map(({id}) => [id, {
     network: restoreNetwork(id, saved?.[id]?.network),
     validated: saved?.[id]?.validated === true,
   }]))
+}
+
+function loadChallenge() {
+  const active = readSavedState()?.active
+  return challenges.some(item => item.id === active) ? active : challenges[0].id
 }
 
 function selectedDevice(requested) {
@@ -87,11 +97,12 @@ function Configuration({ selected, select, network, apply }) {
       {isPort ? <Router size={20} aria-hidden="true" /> : <Laptop size={20} aria-hidden="true" />}
     </div>
     <div className="sim-config-body">
-      {isPort && <label className="field" htmlFor="sim-port-select">Porta ligada à sala
+      {isPort && <div className="field">
+        <label htmlFor="sim-port-select">Porta ligada à sala</label>
         <select id="sim-port-select" value={selected} onChange={event => select(event.target.value)}>
           {rooms.map((entry, index) => <option key={entry.id} value={'porta-' + entry.id}>LAN {index + 1} · {entry.name}</option>)}
         </select>
-      </label>}
+      </div>}
       {!isPort && <p className="sim-config-context">LAN da sala {roomNames[station.room]}</p>}
       <form className="sim-fields" onSubmit={save}>
         <label className="field">Endereço IPv4<input type="text" value={draft.ip} placeholder="Ex.: 192.168.40.10"
@@ -173,7 +184,7 @@ function ConnectionTools({ network, challenge, onResult, result, select, markVal
 
 export function Simulator({ device }) {
   const [states, setStates] = useState(loadNetworks)
-  const [challenge, setChallenge] = useState('reparo')
+  const [challenge, setChallenge] = useState(loadChallenge)
   const [selected, setSelected] = useState(() => selectedDevice(device))
   const [result, setResult] = useState(null)
   const [packet, setPacket] = useState(null)
@@ -183,8 +194,8 @@ export function Simulator({ device }) {
   const total = challenges.filter(item => states[item.id].validated).length
 
   useEffect(() => {
-    try { localStorage.setItem(storageKey, JSON.stringify(states)) } catch { /* O simulador continua funcional. */ }
-  }, [states])
+    try { localStorage.setItem(storageKey, JSON.stringify({...states, active: challenge})) } catch { /* O simulador continua funcional. */ }
+  }, [states, challenge])
 
   function select(id, scroll) {
     setSelected(id)
