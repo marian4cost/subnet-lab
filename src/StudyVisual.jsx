@@ -58,13 +58,13 @@ function Allocation() {
 function RouteExample() {
   const [target, setTarget] = useState(126)
   const [run, setRun] = useState(0)
-  const route = destinationIp('192.168.30.77', '192.168.30.' + target, 26)
+  const route = destinationIp('192.168.40.77', '192.168.40.' + target, 26)
   return <>
     <div className="route-controls">
       <div className="field">
         <label htmlFor="example-destination">Destino</label>
         <select id="example-destination" value={target} onChange={event => { setTarget(Number(event.target.value)); setRun(0) }}>
-          <option value={126}>192.168.30.126</option><option value={130}>192.168.30.130</option>
+          <option value={126}>192.168.40.126</option><option value={130}>192.168.40.130</option>
         </select>
       </div>
       <button className="button secondary" type="button" onClick={() => setRun(run + 1)}>Enviar pacote</button>
@@ -76,7 +76,7 @@ function RouteExample() {
       <span className="route-line" aria-hidden="true" />
       {run > 0 && <span key={run} className="route-packet" aria-hidden="true" />}
     </div>
-    <div className="visual-readout" aria-live="polite">{run > 0 ? (route === 'local' ? 'Mesmo bloco. O quadro vai direto ao destino.' : 'Outro bloco. O primeiro quadro vai ao gateway.') : 'Rede da origem 192.168.30.64/26'}</div>
+    <div className="visual-readout" aria-live="polite">{run > 0 ? (route === 'local' ? 'Mesmo bloco. O quadro vai direto ao destino.' : 'Outro bloco. O primeiro quadro vai ao gateway.') : 'Rede da origem 192.168.40.64/26'}</div>
   </>
 }
 

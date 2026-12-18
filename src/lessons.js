@@ -2,7 +2,7 @@ export const slides = [
   {
     id: 'ipv4', chapter: 'bits', title: 'O que o prefixo separa?',
     lead: 'Um endereço IPv4 tem 32 bits, organizados em quatro octetos. O número depois da barra indica quantos bits iniciais pertencem ao prefixo de rede.',
-    example: { type: 'octets', values: ['192', '168', '30', '0'], caption: 'Em /24, os três primeiros octetos formam o prefixo. Sobram 8 bits para endereços dentro do bloco.' },
+    example: { type: 'octets', values: ['192', '168', '40', '0'], caption: 'Em /24, os três primeiros octetos formam o prefixo. Sobram 8 bits para endereços dentro do bloco.' },
     exercise: { question: 'Em um /24, quantos bits sobram para a parte de host?', type: 'number', expected: 8, hint: 'Subtraia 24 do total de bits do IPv4.', success: '32 − 24 = 8. Esses oito bits ficam no quarto octeto.' },
   },
   {
@@ -32,19 +32,19 @@ export const slides = [
   {
     id: 'endereco-rede', chapter: 'blocos', title: 'Encontre o endereço de rede',
     lead: 'Dentro de um /24, marque os blocos no último octeto. O início do bloco que contém o IP é o endereço da rede. Em binário, isso equivale a aplicar AND entre IP e máscara.',
-    example: { type: 'blocks', prefix: 26, sample: 77, caption: '192.168.30.77 está entre .64 e .127. A rede é 192.168.30.64. Selecione um bloco para ver seu intervalo.' },
-    exercise: { question: 'Qual é a rede de 192.168.30.158/26?', type: 'ip', expected: '192.168.30.128', hint: 'Os blocos têm 64 endereços. Ache o início mais próximo que não ultrapassa 158.', success: '158 fica no intervalo de 128 a 191. A rede é 192.168.30.128.' },
+    example: { type: 'blocks', prefix: 26, sample: 77, caption: '192.168.40.77 está entre .64 e .127. A rede é 192.168.40.64. Selecione um bloco para ver seu intervalo.' },
+    exercise: { question: 'Qual é a rede de 192.168.40.158/26?', type: 'ip', expected: '192.168.40.128', hint: 'Os blocos têm 64 endereços. Ache o início mais próximo que não ultrapassa 158.', success: '158 fica no intervalo de 128 a 191. A rede é 192.168.40.128.' },
   },
   {
     id: 'broadcast', chapter: 'blocos', title: 'Do endereço de rede ao broadcast',
     lead: 'Depois de achar a rede, some o tamanho do bloco e subtraia 1. O resultado é o broadcast. A faixa utilizável vai de rede + 1 até broadcast − 1.',
-    example: { type: 'formula', label: 'Bloco 192.168.30.64/27', rows: [['Tamanho do bloco', '32'], ['Broadcast', '.64 + 32 − 1 = .95'], ['Hosts utilizáveis', '.65 a .94']], caption: 'O próximo bloco começa em .96, imediatamente após o broadcast .95.' },
-    exercise: { question: 'Complete os limites da sub-rede 192.168.30.96/28.', type: 'fields', fields: [{ label: 'Primeiro host', expected: '192.168.30.97' }, { label: 'Último host', expected: '192.168.30.110' }, { label: 'Broadcast', expected: '192.168.30.111' }], hint: 'O bloco tem 16 endereços. Ache primeiro o broadcast: 96 + 16 − 1.', success: 'O bloco vai de .96 a .111. A faixa útil começa em .97 e termina em .110.' },
+    example: { type: 'formula', label: 'Bloco 192.168.40.64/27', rows: [['Tamanho do bloco', '32'], ['Broadcast', '.64 + 32 − 1 = .95'], ['Hosts utilizáveis', '.65 a .94']], caption: 'O próximo bloco começa em .96, imediatamente após o broadcast .95.' },
+    exercise: { question: 'Complete os limites da sub-rede 192.168.40.96/28.', type: 'fields', fields: [{ label: 'Primeiro host', expected: '192.168.40.97' }, { label: 'Último host', expected: '192.168.40.110' }, { label: 'Broadcast', expected: '192.168.40.111' }], hint: 'O bloco tem 16 endereços. Ache primeiro o broadcast: 96 + 16 − 1.', success: 'O bloco vai de .96 a .111. A faixa útil começa em .97 e termina em .110.' },
   },
   {
     id: 'gateway', chapter: 'blocos', title: 'O destino está na mesma sub-rede?',
     lead: 'Compare o prefixo de rede da origem com o do destino usando a máscara da origem. Quando os dois caem no mesmo bloco, o host pode usar o enlace local. Quando caem em blocos diferentes, pode usar o gateway se essa for a rota disponível.',
-    example: { type: 'route', caption: 'Origem 192.168.30.77/26. Alterne o destino entre .126 e .130 e execute a simulação.' },
+    example: { type: 'route', caption: 'Origem 192.168.40.77/26. Alterne o destino entre .126 e .130 e execute a simulação.' },
     exercise: { question: 'Com origem .77/26, o destino .95 está no mesmo bloco?', type: 'choice', choices: ['Sim, ambos caem no bloco .64–.127.', 'Não, .95 é de outra sub-rede.', 'Não, .95 é o broadcast do bloco /26.'], expected: 0, hint: 'Use /26 nesta comparação. O bloco começa em .64 e tem 64 endereços.', success: '.95 e .77 estão dentro do mesmo intervalo .64–.127. O broadcast desse /26 é .127.' },
   },
   {
@@ -57,7 +57,7 @@ export const slides = [
     id: 'alocacao', chapter: 'projeto', title: 'Alinhe os blocos do VLSM',
     lead: 'Organize as demandas da maior para a menor. Aloque em uma fronteira válida do próprio bloco. Nesta divisão de um /24, o último octeto do início precisa ser múltiplo do tamanho do bloco.',
     example: { type: 'allocation', caption: 'Avance uma alocação por vez. O tamanho do bloco atual determina o próximo início disponível.' },
-    exercise: { question: 'Qual endereço de rede inicia a Sala dos Professores, logo após o bloco .64/27?', type: 'ip', expected: '192.168.30.96', hint: 'O /27 ocupa 32 endereços. Some 32 ao início .64.', success: 'O /27 termina em .95. O .96 é múltiplo de 16 e serve como início do /28.' },
+    exercise: { question: 'Qual endereço de rede inicia a Sala dos Professores, logo após o bloco .64/27?', type: 'ip', expected: '192.168.40.96', hint: 'O /27 ocupa 32 endereços. Some 32 ao início .64.', success: 'O /27 termina em .95. O .96 é múltiplo de 16 e serve como início do /28.' },
   },
   {
     id: 'projeto-final', chapter: 'projeto', title: 'Resolva um plano de rede',

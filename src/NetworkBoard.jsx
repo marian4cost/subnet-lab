@@ -16,7 +16,8 @@ export function NetworkBoard({ states }) {
     </div>
     <div className="board-status">
       {states.map((state, index) => <span key={missions[index].id} className={state.complete ? 'connected' : ''}>
-        {state.complete ? <Check size={13} /> : <Circle size={10} />} {missions[index].reward}
+        {state.complete ? <Check size={13} aria-hidden="true" /> : <Circle size={10} aria-hidden="true" />}
+        <span className="sr-only">{state.complete ? 'Concluído: ' : 'Pendente: '}</span>{missions[index].reward}
       </span>)}
     </div>
   </div>
@@ -31,7 +32,7 @@ export function MissionMap({ completed, go }) {
       <div className="map-intro-copy">
         <p className="section-label">OPERAÇÃO IPv4</p>
         <h1 id="map-title">Uma escola<br /> para conectar.</h1>
-        <p>Configure o roteador, teste o enlace entre as salas e distribua os endereços da escola. Cada ação correta deixa a rede mais perto de entrar em operação.</p>
+        <p>Configure o roteador, teste o enlace entre as salas e distribua os endereços da escola. O bloco da escola é 192.168.40.0/24.</p>
         <div className="map-actions">
           <button className="button primary" onClick={() => go(next?.id ?? missions.at(-1).stages.at(-1).id)}>
             {!next ? 'Revisar entrega' : done ? 'Retomar missão' : 'Iniciar missão'}
