@@ -20,3 +20,7 @@ npm run dev
 - Caminho do pacote compara a origem com um destino para demonstrar a decisão entre comunicação direta e via gateway.
 
 O curso usa o [método da Alura](https://www.aluracursos.com/blog/como-calcular-mascaras-de-subred-de-forma-simple).
+
+## Versão offline
+
+`npm run offline` gera `dist/Subnet-Lab.html`. Abra esse arquivo no navegador para usar o laboratório sem servidor. A persistência do progresso em arquivos locais depende das configurações do navegador.
