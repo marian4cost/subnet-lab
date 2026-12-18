@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Check, FlaskConical, Map, Network } from 'lucide-react'
+import { Check, FlaskConical, Map, Network, Router } from 'lucide-react'
 import { slides } from './lessons'
 import { missions, missionStatus, nextStage, readRoute } from './missions'
 import { MissionChecklist, MissionMap } from './NetworkBoard'
 import { Bits, StudyVisual } from './StudyVisual'
 import { Lab } from './Lab'
+import { Simulator } from './Simulator'
 import { weights } from './subnet'
 import './style.css'
 
@@ -189,6 +190,7 @@ function App() {
         </button>
         <nav aria-label="Navegação da bancada">
           <button type="button" className="header-link" aria-current={route === 'mapa' || stage ? 'page' : undefined} onClick={() => go('mapa')}><Map size={17} /> Missões</button>
+          <button type="button" className="header-link" aria-current={route === 'simulador' ? 'page' : undefined} onClick={() => go('simulador')}><Router size={17} /> Simulador</button>
           <button type="button" className="header-link" aria-current={route === 'laboratorio' ? 'page' : undefined} onClick={() => go('laboratorio')}><FlaskConical size={17} /> Laboratório</button>
         </nav>
         <div className="header-progress"><progress max={slides.length} value={completed.length} aria-label="Ações concluídas" /><span>{completed.length}/{slides.length} ações</span></div>
@@ -222,6 +224,7 @@ function App() {
           </div>
         </div>
       </article>}
+      {route === 'simulador' && <Simulator key={hash} device={hash.split('/')[1]} />}
       {route === 'laboratorio' && <article className="lab-page">
         <p className="section-label">Prática livre</p>
         <h1>Laboratório de IPv4</h1>

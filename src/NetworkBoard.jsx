@@ -1,17 +1,17 @@
 import React from 'react'
-import { Check, Circle, FlaskConical, GraduationCap, Laptop, Lock, Router, Workflow } from 'lucide-react'
+import { Check, Circle, GraduationCap, Laptop, Lock, Router, Workflow } from 'lucide-react'
 import { canOpen, missionStatus, missions, nextStage } from './missions'
 
 export const missionIcons = [Router, Workflow, GraduationCap]
 
-export function NetworkBoard({ states }) {
+export function NetworkBoard({ states, go }) {
   return <div className="board" aria-label="Estado da rede da escola">
     <div className="board-top"><span>Rede da escola</span><span>{states.every(state => state.complete) ? 'Operacional' : 'Em configuração'}</span></div>
     <div className="board-diagram">
-      <div className={'board-router' + (states[0].complete ? ' connected' : '')}><Router size={26} /><span>Roteador</span></div>
+      <button type="button" className={'board-router' + (states[0].complete ? ' connected' : '')} aria-label="Configurar roteador no simulador" onClick={() => go('simulador/roteador')}><Router size={26} /><span>Roteador</span></button>
       <div className={'board-links' + (states[1].complete ? ' connected' : '')} aria-hidden="true"><i /><i /><i /></div>
       <div className="board-rooms">
-        {['Laboratório', 'Secretaria', 'Coordenação'].map(name => <div key={name} className={'board-room' + (states[2].complete ? ' connected' : '')}><Laptop size={20} /><span>{name}</span></div>)}
+        {[['lab', 'Laboratório'], ['secretaria', 'Secretaria'], ['coordenacao', 'Coordenação']].map(([id, name]) => <button type="button" key={id} className={'board-room' + (states[2].complete ? ' connected' : '')} aria-label={'Configurar ' + name + ' no simulador'} onClick={() => go('simulador/' + id)}><Laptop size={20} /><span>{name}</span></button>)}
       </div>
     </div>
     <div className="board-status">
@@ -37,10 +37,10 @@ export function MissionMap({ completed, go }) {
           <button className="button primary" onClick={() => go(next?.id ?? missions.at(-1).stages.at(-1).id)}>
             {!next ? 'Revisar entrega' : done ? 'Retomar missão' : 'Iniciar missão'}
           </button>
-          <button className="button secondary" onClick={() => go('laboratorio')}><FlaskConical size={17} /> Prática livre</button>
+          <button className="button secondary" onClick={() => go('simulador')}><Router size={17} /> Abrir simulador</button>
         </div>
       </div>
-      <NetworkBoard states={states} />
+      <NetworkBoard states={states} go={go} />
     </section>
     <section className="journey" aria-labelledby="journey-title">
       <div className="journey-head"><h2 id="journey-title">Mapa de missões</h2><span>{states.filter(state => state.complete).length} de {missions.length} missões entregues</span></div>

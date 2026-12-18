@@ -34,6 +34,7 @@ export function canOpen(stageId, completed) {
 
 export function readRoute(hash, completed) {
   const route = Object.hasOwn(aliases, hash) ? aliases[hash] : hash
+  if (route === 'simulador' || route.startsWith('simulador/')) return 'simulador'
   if (route === 'mapa' || route === 'laboratorio') return route
   if (canOpen(route, completed)) return route
   return 'mapa'
