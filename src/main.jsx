@@ -7,6 +7,7 @@ import { MissionChecklist, MissionMap } from './NetworkBoard'
 import { Bits, StudyVisual } from './StudyVisual'
 import { Lab } from './Lab'
 import { Simulator } from './Simulator'
+import { GuidedSimulator } from './GuidedSimulator'
 import { weights } from './subnet'
 import './style.css'
 
@@ -224,7 +225,7 @@ function App() {
           </div>
         </div>
       </article>}
-      {route === 'simulador' && <Simulator key={hash} device={hash.split('/')[1]} />}
+      {route === 'simulador' && (hash === 'simulador/lista' ? <GuidedSimulator /> : <Simulator key={hash} device={hash.split('/')[1]} />)}
       {route === 'laboratorio' && <article className="lab-page">
         <p className="section-label">Prática livre</p>
         <h1>Laboratório de IPv4</h1>

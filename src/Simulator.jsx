@@ -1,14 +1,13 @@
 import React, { useEffect, useState } from 'react'
 import { Activity, Check, CircleAlert, EthernetPort, Laptop, Lightbulb, Router } from 'lucide-react'
 import {
-  challenges, gradeNetwork, ping, readPort, readStation, restoreNetwork, rooms, stations,
+  challenges, defaultLab, gradeNetwork, ping, readPort, readStation, restoreNetwork, rooms, stations,
 } from './networkSimulator'
 import { TopologyBuilder } from './TopologyBuilder'
 import { gradeWiring, partById, pingWiring, restoreTopology } from './topology'
 import './simulator.css'
 
 const storageKey = 'subnet-lab-network-v1'
-const roomNames = Object.fromEntries(rooms.map(room => [room.id, room.name]))
 
 function readSavedState() {
   let saved
@@ -79,7 +78,8 @@ function Topology({ selected, select, network, packet, validated }) {
   </section>
 }
 
-function Configuration({ selected, select, network, apply }) {
+export function Configuration({ selected, select, network, apply, lab = defaultLab, guided = false }) {
+  const {rooms, stations} = lab
   const isPort = selected.startsWith('porta-')
   const id = isPort ? selected.slice(6) : selected
   const room = isPort ? rooms.find(item => item.id === id) : null
@@ -109,11 +109,11 @@ function Configuration({ selected, select, network, apply }) {
           {rooms.map((entry, index) => <option key={entry.id} value={'porta-' + entry.id}>LAN {index + 1} · {entry.name}</option>)}
         </select>
       </div>}
-      {!isPort && <p className="sim-config-context">LAN da sala {roomNames[station.room]}</p>}
+      {!isPort && <p className="sim-config-context">LAN da sala {rooms.find(entry => entry.id === station.room).name}</p>}
       <form className="sim-fields" onSubmit={save}>
-        <label className="field">Endereço IPv4<input type="text" value={draft.ip} placeholder="Ex.: 192.168.40.10"
+        <label className="field">Endereço IPv4<input type="text" value={draft.ip} placeholder={guided ? 'IP utilizável do bloco' : 'Ex.: 192.168.40.10'}
           autoComplete="off" spellCheck={false} maxLength={32} onChange={event => setDraft({...draft, ip: event.target.value})} /></label>
-        <label className="field">Máscara ou prefixo<input type="text" value={draft.mask} placeholder="Ex.: /25 ou 255.255.255.128"
+        <label className="field">Máscara ou prefixo<input type="text" value={draft.mask} placeholder={guided ? '/prefixo ou máscara decimal' : 'Ex.: /25 ou 255.255.255.128'}
           autoComplete="off" spellCheck={false} maxLength={32} onChange={event => setDraft({...draft, mask: event.target.value})} /></label>
         {!isPort && <label className="field">Gateway padrão<input type="text" value={draft.gateway} placeholder="IP da porta do roteador"
           autoComplete="off" spellCheck={false} maxLength={32} onChange={event => setDraft({...draft, gateway: event.target.value})} /></label>}
@@ -122,7 +122,7 @@ function Configuration({ selected, select, network, apply }) {
       <div aria-live="polite">
         {dirty ? <p className="sim-config-context">Aplique para usar estes valores no próximo teste.</p>
           : seen && <p className="sim-config-context saved"><Check size={16} /> Configuração aplicada.</p>}
-        {!dirty && (port.ok
+        {!guided && !dirty && (port.ok
           ? <dl className="sim-addresses">
             <div><dt>Rede</dt><dd>{port.block.network}/{port.prefix}</dd></div>
             <div><dt>Broadcast</dt><dd>{port.block.broadcast}</dd></div>
@@ -255,6 +255,7 @@ export function Simulator({ device }) {
       <div className="sim-score"><strong>{total}/{challenges.length}</strong><span>cenários validados</span></div>
     </header>
     <div className="sim-challenges" role="group" aria-label="Cenário de estudo">
+      <a href="#simulador/lista" className="button secondary">Lista guiada · FLSM e VLSM</a>
       {challenges.map(item => <button key={item.id} className="button secondary" type="button" aria-pressed={item.id === challenge}
         onClick={() => { if (challenge !== item.id) { setChallenge(item.id); setSelected('porta-lab'); setResult(null); setPacket(null) } }}>
         {states[item.id].validated && <Check size={17} />}{item.title}
