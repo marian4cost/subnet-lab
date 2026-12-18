@@ -94,7 +94,7 @@ function endpoint(config, fields, target, name) {
   if (ip === null) return issue(name + ' tem um IPv4 inválido.', 'Use quatro números inteiros de 0 a 255, separados por pontos.', target)
   const prefix = parseMask(config.mask)
   if (prefix === null || prefix > 30) {
-    return issue(name + ' tem uma máscara inválida para estas LANs.', 'Use um CIDR entre /0 e /30, ou uma máscara decimal de bits 1 contíguos. Por exemplo, /26 equivale a 255.255.255.192.', target)
+    return issue(name + ' tem uma máscara inválida para estas LANs.', 'Use um CIDR entre /0 e /30 ou uma máscara decimal. Os bits 1 da máscara precisam formar uma sequência contínua à esquerda.', target)
   }
   const block = subnet(config.ip, prefix)
   if (ip === parseIp(block.network) || ip === parseIp(block.broadcast)) {

@@ -31,3 +31,9 @@ Abra **Simulador** ou clique num dispositivo no mapa da escola. A bancada tem tr
 O modelo é local e didático. As três LANs são cabeadas e o único roteador encaminha entre redes diretamente conectadas. Cada cenário salva sua própria configuração no navegador.
 
 Em **Monte do zero**, arraste o roteador, os switches e os PCs para a bancada. No celular, use o clique na bandeja para adicionar. Use **Ligar cabos**, escolha uma porta LAN e selecione as duas pontas de cada cabo. A bancada cobra a ligação roteador–switch–PC e verifica o cabeamento antes dos pings e da validação IPv4. É possível mover um dispositivo focado com as setas e remover ligações na lista de cabos.
+
+## Lista guiada da disciplina
+
+No **Simulador**, abra **Lista guiada · FLSM e VLSM**. As três questões reproduzem blocos, setores e demandas da *Lista de Exercícios - Planejamento de Rede*. O modo **VLSM da lista** gera a ficha de entrega com rede, CIDR, máscara, primeiro host, último host e broadcast. O treino **FLSM** usa os mesmos dados, com blocos iguais e progresso separado.
+
+Confira o cabeamento para liberar a configuração. Depois, valide a configuração e envie um ping entre setores para abrir a ficha. As dicas indicam qual regra aplicar. O CSV fica disponível após a ficha correta.

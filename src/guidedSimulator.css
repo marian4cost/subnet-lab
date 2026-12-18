@@ -1,0 +1,35 @@
+.guided-page .sim-heading { margin-bottom: 12px; }
+.guided-page .button { text-decoration: none; }
+.guide-picker { display: flex; align-items: end; flex-wrap: wrap; gap: 9px 16px; margin: 15px 0; }
+.guide-picker select { max-width: 100%; }
+.guide-brief, .guide-report, .guide-action { background: #fff; border: 1px solid var(--line); border-radius: 11px; padding: clamp(12px, 2vw, 20px); min-width: 0; }
+.guide-brief { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(230px, 1fr); gap: 14px 25px; align-items: center; }
+.guide-brief h2 { margin: 7px 0; }
+.guide-brief code { color: #205a4c; font-weight: 700; }
+.guide-note, .guide-section-head p { color: var(--muted); font-size: .9rem; margin-top: 6px; }
+.guide-hosts { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.guide-hosts li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 5px 8px; color: #34495d; background: #eef3f3; border-radius: 5px; font-size: .9rem; }
+.guide-hosts strong { white-space: nowrap; color: #1c6152; }
+.guide-steps { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 6px; padding: 0; margin: 14px 0; }
+.guide-steps li { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 5px; color: #536578; border-radius: 6px; border: 1px solid #d2dade; background: #eef1f1; font-size: .86rem; font-weight: 700; }
+.guide-steps li[aria-current='step'] { background: #245e57; border-color: #245e57; color: #fff; }
+.guide-steps svg { flex: 0 0 17px; }
+.guide-action { margin-top: 14px; }
+.guide-feedback .feedback { max-width: 850px; }
+.guide-ping-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)) auto auto; align-items: end; gap: 8px; }
+.guide-section-head { display: flex; justify-content: space-between; align-items: center; gap: 10px 16px; flex-wrap: wrap; }
+.guide-report-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; margin: 14px 0; }
+.guide-sector { border: 1px solid #cdd9df; min-width: 0; border-radius: 7px; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; margin: 0; padding: 8px 10px 12px; }
+.guide-sector legend { padding: 0 3px; color: #345466; font-weight: 700; }
+.guide-edit { margin-top: 10px; }
+.guided-page .builder-canvas { height: clamp(420px, 44vw, 570px); }
+@media (max-width: 750px) {
+  .guide-brief, .guide-report-grid { grid-template-columns: minmax(0,1fr); }
+  .guide-ping-fields { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 380px) {
+  .guide-steps li { flex-direction: column; gap: 2px; font-size: .79rem; }
+  .guide-ping-fields { grid-template-columns: minmax(0,1fr); }
+  .guide-sector .field input { padding-inline: 5px; font-size: .9rem; }
+  .guide-picker .field { min-width: 0; width: 100%; }
+}
