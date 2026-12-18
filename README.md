@@ -1,6 +1,6 @@
 # Subnet Lab
 
-Curso interativo em React sobre máscaras e sub-redes IPv4, com três lições, seis desafios e progresso salvo no navegador.
+Aula interativa em React sobre máscaras e sub-redes IPv4. São 11 etapas com uma explicação breve, um exemplo e um exercício imediatamente após o conceito.
 
 ## Rodar localmente
 
@@ -11,16 +11,21 @@ npm ci
 npm run dev
 ```
 
-`npm test` verifica os cálculos de IPv4. `npm run build` gera o site estático em `dist/`.
+`npm test` verifica os cálculos IPv4. `npm run build` gera o site estático em `dist/`. Para abrir sem servidor, rode `npm run offline` e abra `dist/Subnet-Lab.html` no navegador.
 
-## Simulações
+## Estrutura da aula
 
-- Bits e máscaras converte prefixos, calcula a faixa utilizável e permite alternar os bits contíguos do octeto em destaque.
-- Divisão FLSM distribui `192.168.0.0/24` em blocos iguais de acordo com as duas demandas.
-- Caminho do pacote compara a origem com um destino para demonstrar a decisão entre comunicação direta e via gateway.
+- **Bits e máscaras** converte binário, prefixos e máscaras decimais.
+- **Limites da sub-rede** calcula a capacidade, a rede, o broadcast e a faixa de hosts.
+- **Planejamento com VLSM** escolhe e alinha blocos, com um exercício de alocação completo.
+- **Laboratório** mantém a prática livre de máscaras, FLSM e encaminhamento.
 
-O curso usa o [método da Alura](https://www.aluracursos.com/blog/como-calcular-mascaras-de-subred-de-forma-simple).
+O progresso é guardado por exercício neste navegador. Use o sumário ou o seletor de etapas para revisar um conceito.
 
-## Versão offline
+## Referências de design e ensino
 
-`npm run offline` gera `dist/Subnet-Lab.html`. Abra esse arquivo no navegador para usar o laboratório sem servidor. A persistência do progresso em arquivos locais depende das configurações do navegador.
+- [Curso de Arduino da Mariana](https://arduino-programming-course.mage.dev.br/cursos/arduino/estudar/) · Tela clara, título grande do slide, seletor de etapas acima, navegação embaixo e painel técnico escuro para o exemplo.
+- [H5P Course Presentation](https://h5p.org/presentation) · Exercício inserido na apresentação.
+- [OpenDSA, Virginia Tech](https://opendsax.cs.vt.edu/home/about) · Simulações que o estudante controla, como revelar a alocação de um bloco por vez.
+- [Runestone Academy](https://runestone.academy/ns/books/published/pretextguide/topic-interactive-exercises.html) · Dicas e devolutiva imediata para respostas de formatos diferentes.
+- [Alura](https://www.aluracursos.com/blog/como-calcular-mascaras-de-subred-de-forma-simple) · Método de conversão da máscara por pesos binários e cálculo do tamanho do bloco.
