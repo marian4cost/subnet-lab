@@ -49,7 +49,9 @@ function Topology({ selected, select, network, packet, validated }) {
         <Router size={25} aria-hidden="true" /><strong>Roteador</strong><small>{allRooms ? '3 portas com IP' : '3 portas de LAN'}</small>
       </button>
       <div className={'sim-cables' + (passingRouter ? ' transmitting' : '')} aria-hidden="true" key={packet?.id ?? 'idle'}>
-        {rooms.map(room => <span key={room.id} className={passingRouter ? roomClass(room) : ''} />)}
+        {rooms.map(room => <span key={room.id} className={passingRouter
+          ? (packet.source.room === room.id ? 'lit outbound' : packet.target.room === room.id ? 'lit inbound' : '')
+          : ''} />)}
       </div>
       <div className="sim-room-grid">
         {rooms.map(room => <div className={'sim-room' + roomClass(room)} key={room.id}>

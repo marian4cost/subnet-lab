@@ -32,7 +32,9 @@
 .sim-cables span { width: 2px; margin-top: 19px; justify-self: center; background: var(--wire); position: relative; }
 .sim-cables span:nth-child(2) { margin-top: 0; }
 .sim-cables.transmitting span.lit { --wire: #90edbd; }
-.sim-cables.transmitting span.lit::after { content: ''; position: absolute; width: 8px; height: 8px; left: -3px; border-radius: 50%; background: #9ff3c5; animation: sim-packet 1.2s ease-in-out both; }
+.sim-cables.transmitting span.lit::after { content: ''; position: absolute; width: 8px; height: 8px; left: -3px; border-radius: 50%; background: #9ff3c5; animation: sim-packet .62s ease-in-out both; }
+.sim-cables.transmitting span.outbound::after { animation-direction: reverse; }
+.sim-cables.transmitting span.inbound::after { animation-delay: .55s; }
 @keyframes sim-packet { from { top: 0; opacity: 0; } 20% { opacity: 1; } to { top: calc(100% - 8px); opacity: 1; } }
 .sim-room-grid, .sim-station-grid { display: grid; }
 .sim-room-grid { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
@@ -73,8 +75,11 @@
   .sim-room { padding: 4px; gap: 4px; }
   .sim-pc { font-size: .68rem; }
   .sim-ping-form { grid-template-columns: 1fr; }
-  .header-inner nav { justify-content: space-between; gap: 2px; }
-  .header-link { padding-inline: 6px; }
+  .header-inner nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; }
+  .header-link { min-width: 0; padding-inline: 3px; gap: 4px; font-size: .82rem; }
+}
+@media (max-width: 350px) {
+  .header-link svg { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .sim-cables.transmitting span.lit::after { animation: none; top: 50%; }
