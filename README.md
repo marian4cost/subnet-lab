@@ -29,3 +29,5 @@ Abra **Simulador** ou clique num dispositivo no mapa da escola. A bancada tem tr
 - **Monte do zero** deixa as configurações em branco para praticar VLSM. Valide a topologia inteira ao fim.
 
 O modelo é local e didático. As três LANs são cabeadas e o único roteador encaminha entre redes diretamente conectadas. Cada cenário salva sua própria configuração no navegador.
+
+Em **Monte do zero**, arraste o roteador, os switches e os PCs para a bancada. No celular, use o clique na bandeja para adicionar. Use **Ligar cabos**, escolha uma porta LAN e selecione as duas pontas de cada cabo. A bancada cobra a ligação roteador–switch–PC e verifica o cabeamento antes dos pings e da validação IPv4. É possível mover um dispositivo focado com as setas e remover ligações na lista de cabos.
