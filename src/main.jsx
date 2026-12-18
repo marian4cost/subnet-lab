@@ -27,7 +27,7 @@ function readProgress() {
 function readRoute(last) {
   const hash = location.hash.slice(1)
   if (hash === 'sumario' || hash === 'laboratorio') return hash
-  return aliases[hash] ?? (slideIds.has(hash) ? hash : last)
+  return Object.hasOwn(aliases, hash) ? aliases[hash] : slideIds.has(hash) ? hash : last
 }
 
 function compareIp(value, expected) {
@@ -35,13 +35,15 @@ function compareIp(value, expected) {
   return input === expected
 }
 
+function initialAnswer(exercise, complete) {
+  if (exercise.type === 'bits') return weights.map((_, index) => complete && index < exercise.expected)
+  if (exercise.type === 'fields') return exercise.fields.map(field => complete ? field.expected : '')
+  if (exercise.type === 'choice') return complete ? exercise.expected : null
+  return complete ? String(exercise.expected) : ''
+}
+
 function Exercise({ exercise, complete, onComplete }) {
-  const [value, setValue] = useState(() => {
-    if (exercise.type === 'bits') return weights.map((_, index) => complete && index < exercise.expected)
-    if (exercise.type === 'fields') return exercise.fields.map(field => complete ? field.expected : '')
-    if (exercise.type === 'choice') return complete ? exercise.expected : null
-    return complete ? String(exercise.expected) : ''
-  })
+  const [value, setValue] = useState(() => initialAnswer(exercise, complete))
   const [feedback, setFeedback] = useState(complete ? 'correct' : null)
   const [showHint, setShowHint] = useState(false)
   const [fieldChecks, setFieldChecks] = useState([])
@@ -87,22 +89,28 @@ function Exercise({ exercise, complete, onComplete }) {
       {exercise.type === 'choice' && <div className="choices">{exercise.choices.map((choice, index) => <label key={choice}>
         <input type="radio" name="answer" checked={value === index} onChange={() => change(index)} />{choice}
       </label>)}</div>}
-      {exercise.type === 'fields' && <div className="answer-fields">{exercise.fields.map((field, index) => <label className="field" key={field.label}>
-        {field.label}
-        <input autoComplete="off" spellCheck={false} value={value[index]} aria-invalid={fieldChecks[index] === false || undefined}
-          onChange={event => change(value.map((current, i) => i === index ? event.target.value : current))} />
-        {fieldChecks.length > 0 && <small className={fieldChecks[index] ? 'right-field' : 'wrong-field'}>{fieldChecks[index] ? 'Correto' : 'Revise este campo'}</small>}
-      </label>)}</div>}
+      {exercise.type === 'fields' && <div className="answer-fields">{exercise.fields.map((field, index) => (
+        <div className="field" key={field.label}>
+          <label htmlFor={'answer-' + index}>{field.label}</label>
+          <input id={'answer-' + index} autoComplete="off" spellCheck={false} value={value[index]}
+            aria-invalid={fieldChecks[index] === false || undefined}
+            aria-describedby={fieldChecks.length > 0 ? 'result-' + index : undefined}
+            onChange={event => change(value.map((current, i) => i === index ? event.target.value : current))} />
+          {fieldChecks.length > 0 && <small id={'result-' + index} className={fieldChecks[index] ? 'right-field' : 'wrong-field'}>{fieldChecks[index] ? 'Correto' : 'Revise este campo'}</small>}
+        </div>
+      ))}</div>}
       {['number', 'ip'].includes(exercise.type) && <label className="field">
         Sua resposta
         <input autoComplete="off" spellCheck={false} inputMode={exercise.type === 'number' ? 'numeric' : 'text'}
           value={value} onChange={event => change(event.target.value)} aria-describedby="exercise-question" aria-invalid={feedback === 'retry' || undefined} />
       </label>}
     </fieldset>
-    {!solved && <div className="exercise-actions">
-      <button className="button primary" disabled={!hasAnswer}>Conferir</button>
-      <button className="button text-button" type="button" aria-expanded={showHint} onClick={() => setShowHint(!showHint)}>{showHint ? 'Ocultar dica' : 'Ver dica'}</button>
-    </div>}
+    <div className="exercise-actions">
+      {solved ? <button className="button secondary" type="button" onClick={() => { change(initialAnswer(exercise, false)); setShowHint(false) }}>Refazer exercício</button> : <>
+        <button className="button primary" disabled={!hasAnswer}>Conferir</button>
+        <button className="button text-button" type="button" aria-expanded={showHint} onClick={() => setShowHint(!showHint)}>{showHint ? 'Ocultar dica' : 'Ver dica'}</button>
+      </>}
+    </div>
     <div aria-live="polite">
       {feedback === 'retry' && <p className="feedback retry"><strong>Revise e tente de novo.</strong> {exercise.hint}</p>}
       {showHint && !feedback && <p className="feedback hint">{exercise.hint}</p>}

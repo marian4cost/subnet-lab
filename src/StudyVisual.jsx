@@ -73,7 +73,7 @@ function RouteExample() {
       <span className="route-line" aria-hidden="true" />
       {run > 0 && <span key={run} className="route-packet" aria-hidden="true" />}
     </div>
-    <div className="visual-readout" aria-live="polite">{run > 0 ? (route === 'local' ? 'Mesmo bloco. O quadro vai direto ao destino.' : 'Outro bloco. O primeiro quadro vai ao gateway.') : 'Origem em 192.168.30.64/26'}</div>
+    <div className="visual-readout" aria-live="polite">{run > 0 ? (route === 'local' ? 'Mesmo bloco. O quadro vai direto ao destino.' : 'Outro bloco. O primeiro quadro vai ao gateway.') : 'Rede da origem 192.168.30.64/26'}</div>
   </>
 }
 
