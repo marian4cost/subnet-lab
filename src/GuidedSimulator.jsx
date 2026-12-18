@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useState } from 'react'
 import { Check, Download, Lightbulb, Lock } from 'lucide-react'
 import { exercises, exerciseLabs, gradeReport, reportFields, reportRows } from './exerciseList'
 import { gradeNetwork, ping, restoreNetwork } from './networkSimulator'
@@ -34,6 +34,7 @@ function startSession(key, lab, model) {
     topology: restoreTopology(stored?.topology, model),
     step: Number.isInteger(stored?.step) ? Math.min(3, Math.max(0, stored.step)) : 0,
     answers,
+    pingPassed: stored?.pingPassed === true,
     delivered: stored?.delivered === true,
   }
 }
@@ -90,7 +91,7 @@ function Report({ exercise, lab, state, edit, check, outcome }) {
   </section>
 }
 
-function PingForm({ lab, run, result, advance }) {
+function PingForm({ lab, run, pingPassed, advance }) {
   const [source, setSource] = useState(lab.stations[0].id)
   const [target, setTarget] = useState(lab.stations.at(-1).id)
   return <form className="guide-test" onSubmit={event => {event.preventDefault();run(source,target)}}>
@@ -108,12 +109,12 @@ function PingForm({ lab, run, result, advance }) {
         </select>
       </div>
       <button className="button secondary" type="submit">Enviar ping</button>
-      <button className="button primary" type="button" disabled={!result?.ok} onClick={advance}>Abrir ficha</button>
+      <button className="button primary" type="button" disabled={!pingPassed} onClick={advance}>Abrir ficha</button>
     </div>
   </form>
 }
 
-function GuidedWorkspace({ exercise, method }) {
+function GuidedWorkspace({ exercise, method, recordDelivery }) {
   const variant = exercise.id + '/' + method
   const lab = exerciseLabs[variant]
   const model = topologyModels[variant]
@@ -126,10 +127,10 @@ function GuidedWorkspace({ exercise, method }) {
   const device = selection.startsWith('porta-') ? 'router' : selection
   const configuredDevice = Object.hasOwn(topology.positions, device) && model.partById[device]?.kind !== 'switch'
 
+  useEffect(() => { saveStorage(storageKey + ':' + variant, state) }, [variant, state])
   useEffect(() => {
-    saveStorage(storageKey + ':' + variant, state)
-    window.dispatchEvent(new Event('guided-progress'))
-  }, [variant, state])
+    if (method === 'vlsm') recordDelivery(exercise.id, state.delivered)
+  }, [method, exercise.id, state.delivered, recordDelivery])
 
   function show(value) {
     setOutcome(value)
@@ -137,13 +138,16 @@ function GuidedWorkspace({ exercise, method }) {
   }
 
   function updateTopology(next, structural) {
-    setState(previous => ({ ...previous, topology:next, step:structural ? 0 : previous.step, delivered:!structural && previous.delivered }))
+    setState(previous => ({
+      ...previous, topology:next, step:structural ? 0 : previous.step,
+      pingPassed:!structural && previous.pingPassed, delivered:!structural && previous.delivered,
+    }))
     if (structural) { show(null); setPacket(null) }
   }
 
   function apply(group,id,draft) {
     setState(previous => ({
-      ...previous, step:Math.min(previous.step, 1), delivered:false,
+      ...previous, step:Math.min(previous.step, 1), pingPassed:false, delivered:false,
       network:{...previous.network,[group]:{...previous.network[group],[id]:draft}},
     }))
     show(null)
@@ -160,6 +164,7 @@ function GuidedWorkspace({ exercise, method }) {
       if (!result.ok) return show(result)
       show({ok:true,title:'Configuração conferida. Envie um ping entre dois setores.'})
     } else {
+      if (!state.pingPassed) return
       show(null)
     }
     setState(previous => ({...previous,step:Math.min(previous.step + 1,3)}))
@@ -168,6 +173,7 @@ function GuidedWorkspace({ exercise, method }) {
   function run(sourceId, targetId) {
     const path = pingWiring(topology, sourceId, targetId, model)
     const output = path?.ok === false ? path : ping(network,sourceId,targetId,lab)
+    setState(previous => ({...previous,pingPassed:output.ok}))
     show(output)
     setPacket(output.ok ? {
       id:consoleVersion + 1, cables:path?.cables ?? [], mode:output.mode,
@@ -216,12 +222,12 @@ function GuidedWorkspace({ exercise, method }) {
             </section>}
         </div>
         <section className="guide-action">
-          {step === 2 ? <PingForm lab={lab} run={run} result={outcome} advance={advance} />
+          {step === 2 ? <PingForm lab={lab} run={run} pingPassed={state.pingPassed} advance={advance} />
             : <button className="button primary" type="button" onClick={advance}>{step === 0 ? 'Conferir cabeamento' : 'Conferir configuração'}</button>}
           <Feedback key={consoleVersion} outcome={outcome} guidance={steps[step].hint} select={setSelection} />
         </section>
       </>}
-    {step === 3 && <button className="button secondary guide-edit" type="button" onClick={() => {show(null);setState(previous => ({...previous,step:1,delivered:false}))}}>Revisar a configuração da rede</button>}
+    {step === 3 && <button className="button secondary guide-edit" type="button" onClick={() => {show(null);setState(previous => ({...previous,step:1}))}}>Revisar a configuração da rede</button>}
   </>
 }
 
@@ -230,22 +236,21 @@ export function GuidedSimulator() {
   const [number, setNumber] = useState(exercises.some(exercise => exercise.id === saved?.number) ? saved.number : '1')
   const [method, setMethod] = useState(saved?.method === 'flsm' ? 'flsm' : 'vlsm')
   const exercise = exercises.find(item => item.id === number)
-  const finished = exercises.filter(item => readStorage(storageKey + ':' + item.id + '/vlsm')?.delivered).length
-  const [officialDone, setOfficialDone] = useState(finished)
+  const [deliveredIds, setDeliveredIds] = useState(() => exercises.filter(item => readStorage(storageKey + ':' + item.id + '/vlsm')?.delivered).map(item => item.id))
 
   useEffect(() => {saveStorage(storageKey,{number,method})},[number,method])
-  useEffect(() => {
-    function updateCount() {
-      setOfficialDone(exercises.filter(item => readStorage(storageKey + ':' + item.id + '/vlsm')?.delivered).length)
-    }
-    window.addEventListener('guided-progress', updateCount)
-    return () => window.removeEventListener('guided-progress', updateCount)
+  const recordDelivery = useCallback((id, delivered) => {
+    setDeliveredIds(previous => {
+      const recorded = previous.includes(id)
+      if (recorded === delivered) return previous
+      return delivered ? [...previous,id] : previous.filter(item => item !== id)
+    })
   }, [])
 
   return <article className="sim-page guided-page">
     <header className="sim-heading">
       <div><h1>Lista guiada</h1><p className="lead">Monte, configure e teste a rede antes de preencher a ficha. Os três enunciados originais são de VLSM. O modo FLSM serve para comparar com as mesmas demandas.</p></div>
-      <div className="sim-score"><strong>{officialDone}/3</strong><span>fichas VLSM prontas</span></div>
+      <div className="sim-score"><strong>{deliveredIds.length}/3</strong><span>fichas VLSM prontas</span></div>
     </header>
     <nav className="sim-challenges" aria-label="Áreas do simulador">
       <a href="#simulador/montagem" className="button secondary">Bancada da escola</a>
@@ -261,6 +266,6 @@ export function GuidedSimulator() {
         {['vlsm','flsm'].map(value => <button className="button secondary" type="button" key={value} aria-pressed={method===value} onClick={() => setMethod(value)}>{value === 'vlsm' ? 'VLSM da lista' : 'Treino FLSM'}</button>)}
       </div>
     </div>
-    <GuidedWorkspace key={number + '/' + method} exercise={exercise} method={method} />
+    <GuidedWorkspace key={number + '/' + method} exercise={exercise} method={method} recordDelivery={recordDelivery} />
   </article>
 }
