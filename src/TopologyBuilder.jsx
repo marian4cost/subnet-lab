@@ -1,13 +1,13 @@
 import React, { useState } from 'react'
 import { Cable, EthernetPort, Laptop, Network, Router, Trash2 } from 'lucide-react'
-import { rooms } from './networkSimulator'
-import { connectCable, partById, parts, setPosition } from './topology'
+import { connectCable, defaultTopology, setPosition } from './topology'
 
 const icons = { router: Router, switch: Network, pc: Laptop }
 const groups = [{kind:'router', name:'Roteador'}, {kind:'switch', name:'Switches'}, {kind:'pc', name:'Computadores'}]
 const arrows = {ArrowLeft:[-4,0],ArrowRight:[4,0],ArrowUp:[0,-4],ArrowDown:[0,4]}
 
-export function TopologyBuilder({ topology, update, select, selected, packet }) {
+export function TopologyBuilder({ topology, update, select, selected, packet, model = defaultTopology }) {
+  const {rooms, parts, partById, PCsPerRoom} = model
   const [wired, setWired] = useState(false)
   const [from, setFrom] = useState(null)
   const [port, setPort] = useState(rooms[0].id)
@@ -17,9 +17,9 @@ export function TopologyBuilder({ topology, update, select, selected, packet }) 
   function place(id, point) {
     if (!Object.hasOwn(partById, id)) return
     const exists = Object.hasOwn(topology.positions, id)
-    update(setPosition(topology, id, point), !exists)
+    update(setPosition(topology, id, point, model), !exists)
     setNotice(exists ? null : {title: partById[id].label + ' colocado no mapa.'})
-    if (!exists && !wired) select(id === 'router' ? 'porta-lab' : id)
+    if (!exists && !wired) select(id === 'router' ? 'porta-' + rooms[0].id : id)
   }
 
   function drag(event, id) {
@@ -38,7 +38,7 @@ export function TopologyBuilder({ topology, update, select, selected, packet }) 
 
   function clickPart(id) {
     if (!wired) {
-      select(id === 'router' ? (selected.startsWith('porta-') ? selected : 'porta-lab') : id)
+      select(id === 'router' ? (selected.startsWith('porta-') ? selected : 'porta-' + rooms[0].id) : id)
       return
     }
     if (!from || from === id) {
@@ -46,7 +46,7 @@ export function TopologyBuilder({ topology, update, select, selected, packet }) 
       setNotice(null)
       return
     }
-    const result = connectCable(topology, from, id, port)
+    const result = connectCable(topology, from, id, port, model)
     if (result.ok) {
       update(result.topology, true)
       setFrom(null)
@@ -65,8 +65,8 @@ export function TopologyBuilder({ topology, update, select, selected, packet }) 
 
   return <section className="builder" aria-labelledby="builder-title">
     <div className="builder-head">
-      <div><p className="section-label">PROJETO DA ESCOLA</p><h2 id="builder-title">Bancada de montagem</h2></div>
-      <span>{placed}/{parts.length} equipamentos · {topology.cables.length}/9 cabos</span>
+      <div><p className="section-label">TOPOLOGIA IPV4</p><h2 id="builder-title">Bancada de montagem</h2></div>
+      <span>{placed}/{parts.length} equipamentos · {topology.cables.length}/{parts.length - 1} cabos</span>
     </div>
     <div className="builder-body">
       <aside className="builder-palette" aria-label="Bandeja de equipamentos">
@@ -95,7 +95,7 @@ export function TopologyBuilder({ topology, update, select, selected, packet }) 
         </div>
         <p className="builder-instruction">{wired
           ? (from ? 'Conecte ' + partById[from].label + ' a outro equipamento.' : 'Clique nos dois equipamentos. Para ligar o roteador, escolha primeiro a porta LAN.')
-          : 'Roteador → switch → dois PCs por sala. Clique para configurar ou arraste para reorganizar.'}</p>
+          : ('Roteador → switch → ' + (PCsPerRoom === 1 ? 'um PC por setor.' : 'dois PCs por sala.') + ' Clique para configurar ou arraste para reorganizar.')}</p>
         <div className={'builder-canvas' + (wired ? ' cabling' : '')} aria-label="Mapa de montagem"
           onDragOver={event => event.preventDefault()} onDrop={drop}>
           {!placed && <div className="builder-empty">

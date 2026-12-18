@@ -1,25 +1,38 @@
-import { rooms, stations } from './networkSimulator.js'
+import { defaultLab } from './networkSimulator.js'
 
-export const parts = [
-  { id: 'router', label: 'Roteador', short: 'Roteador', kind: 'router', x: 50, y: 15 },
-  ...rooms.map((room, i) => ({
-    id: 'switch-' + (i + 1), label: 'Switch ' + (i + 1), short: 'Switch ' + (i + 1),
-    kind: 'switch', x: 17 + 33 * i, y: 40,
-  })),
-  ...stations.map((station, i) => ({
-    id: station.id, label: station.name, short: ['LAB', 'SEC', 'COORD'][Math.floor(i / 2)] + ' ' + (i % 2 ? 'B' : 'A'),
-    kind: 'pc', x: 17 + 33 * Math.floor(i / 2), y: i % 2 ? 86 : 66,
-  })),
-]
+export function topologyModel(lab) {
+  const {rooms, stations, PCsPerRoom} = lab
+  const column = index => 17 + 33 * (index % 3)
+  const parts = [
+    {id:'router', label:'Roteador', short:'Roteador', kind:'router', x:50, y:12},
+    ...rooms.map((room, index) => ({
+      id:'switch-' + (index + 1), label:'Switch ' + (index + 1), short:'Switch ' + (index + 1),
+      kind:'switch', x:column(index), y:(PCsPerRoom === 1 ? 31 : 40) + 34 * Math.floor(index / 3),
+    })),
+    ...stations.map((station, index) => {
+      const roomIndex = Math.floor(index / PCsPerRoom)
+      return {
+        id:station.id, label:station.name,
+        short:PCsPerRoom === 1 ? 'PC ' + (index + 1) : ['LAB','SEC','COORD'][roomIndex] + ' ' + (index % 2 ? 'B' : 'A'),
+        kind:'pc', x:column(roomIndex), y:PCsPerRoom === 1 ? 49 + 34 * Math.floor(roomIndex / 3) : index % 2 ? 86 : 66,
+      }
+    }),
+  ]
+  return {
+    rooms, stations, parts, PCsPerRoom,
+    partById:Object.fromEntries(parts.map(part => [part.id, part])),
+    allowedPorts:new Set(rooms.map(room => room.id)),
+  }
+}
 
-export const partById = Object.fromEntries(parts.map(part => [part.id, part]))
-const allowedPorts = new Set(rooms.map(room => room.id))
+export const defaultTopology = topologyModel(defaultLab)
+export const { parts, partById } = defaultTopology
 
 export function emptyTopology() {
   return { positions: {}, cables: [] }
 }
 
-export function setPosition(topology, id, point) {
+export function setPosition(topology, id, point, {partById} = defaultTopology) {
   if (!Object.hasOwn(partById, id)) return topology
   const part = partById[id]
   const x = Number.isFinite(point?.x) ? Math.max(12, Math.min(88, point.x)) : part.x
@@ -31,7 +44,7 @@ const touches = (cable, id) => cable.a === id || cable.b === id
 const otherEnd = (cable, id) => cable.a === id ? cable.b : cable.a
 const failure = (title, hint) => ({ok: false, title, hint})
 
-export function connectCable(topology, a, b, port) {
+export function connectCable(topology, a, b, port, {partById, allowedPorts, PCsPerRoom} = defaultTopology) {
   if (!Object.hasOwn(topology.positions, a) || !Object.hasOwn(topology.positions, b) || a === b) {
     return failure('Selecione dois equipamentos no mapa.', 'Coloque os dois equipamentos na bancada e conecte extremidades diferentes.')
   }
@@ -57,21 +70,21 @@ export function connectCable(topology, a, b, port) {
     if (topology.cables.some(cable => touches(cable, device.id))) {
       return failure('O PC já tem um cabo.', 'Cada computador tem uma interface Ethernet. Remova a ligação antiga antes de trocar de switch.')
     }
-    if (topology.cables.filter(cable => touches(cable, bridge.id) && !cable.port).length >= 2) {
-      return failure('As duas portas de PC do switch estão ocupadas.', 'Coloque dois computadores por switch, um par para cada sala.')
+    if (topology.cables.filter(cable => touches(cable, bridge.id) && !cable.port).length >= PCsPerRoom) {
+      return failure('O switch atingiu o limite de PCs deste cenário.', 'Reserve um switch por setor e siga a quantidade de PCs indicada na bancada.')
     }
   }
   const cable = { id: [a,b].sort().join('~'), a, b, port: device.kind === 'router' ? port : null }
   return { ok: true, topology: { ...topology, cables: [...topology.cables, cable] } }
 }
 
-export function restoreTopology(data) {
+export function restoreTopology(data, model = defaultTopology) {
   let topology = emptyTopology()
-  for (const part of parts) {
-    if (data?.positions?.[part.id]) topology = setPosition(topology, part.id, data.positions[part.id])
+  for (const part of model.parts) {
+    if (data?.positions?.[part.id]) topology = setPosition(topology, part.id, data.positions[part.id], model)
   }
-  for (const cable of Array.isArray(data?.cables) ? data.cables.slice(0, 9) : []) {
-    const result = connectCable(topology, cable?.a, cable?.b, cable?.port)
+  for (const cable of Array.isArray(data?.cables) ? data.cables.slice(0, model.parts.length - 1) : []) {
+    const result = connectCable(topology, cable?.a, cable?.b, cable?.port, model)
     if (result.ok) topology = result.topology
   }
   return topology
@@ -95,7 +108,7 @@ function missingUplink(station) {
   return failure('O switch de ' + station.name.split(' · ')[0] + ' está sem ligação com o roteador.', 'Arraste o roteador para o mapa e ligue o switch à porta LAN dessa sala.')
 }
 
-export function pingWiring(topology, sourceId, targetId) {
+export function pingWiring(topology, sourceId, targetId, {stations} = defaultTopology) {
   const source = stations.find(item => item.id === sourceId)
   const target = stations.find(item => item.id === targetId)
   if (!source || !target || source === target) return null
@@ -114,10 +127,10 @@ export function pingWiring(topology, sourceId, targetId) {
   return { ok: true, cables: [a.cable, a.uplink, b.uplink, b.cable] }
 }
 
-export function gradeWiring(topology) {
-  for (const room of rooms) {
-    const [first, second] = stations.filter(station => station.room === room.id)
-    const path = pingWiring(topology, first.id, second.id)
+export function gradeWiring(topology, model = defaultTopology) {
+  for (const room of model.rooms) {
+    const [first, second] = model.stations.filter(station => station.room === room.id)
+    const path = second ? pingWiring(topology, first.id, second.id, model) : cablePath(topology, first)
     if (!path.ok) return path
     if (!cablePath(topology, first).uplink) return missingUplink(first)
   }
