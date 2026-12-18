@@ -61,9 +61,12 @@ function RouteExample() {
   const route = destinationIp('192.168.30.77', '192.168.30.' + target, 26)
   return <>
     <div className="route-controls">
-      <label className="field">Destino<select value={target} onChange={event => { setTarget(Number(event.target.value)); setRun(0) }}>
-        <option value={126}>192.168.30.126</option><option value={130}>192.168.30.130</option>
-      </select></label>
+      <div className="field">
+        <label htmlFor="example-destination">Destino</label>
+        <select id="example-destination" value={target} onChange={event => { setTarget(Number(event.target.value)); setRun(0) }}>
+          <option value={126}>192.168.30.126</option><option value={130}>192.168.30.130</option>
+        </select>
+      </div>
       <button className="button secondary" type="button" onClick={() => setRun(run + 1)}>Enviar pacote</button>
     </div>
     <div className="route-diagram" aria-label={'Caminho ' + (route === 'local' ? 'local' : 'via gateway')}>

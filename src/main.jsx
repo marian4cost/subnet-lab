@@ -195,14 +195,15 @@ function App() {
       <div className="toolbar-controls">
         <button className="button lab-link" onClick={() => go('laboratorio')} aria-current={route === 'laboratorio' ? 'page' : undefined}><FlaskConical size={17} /> Laboratório</button>
         <div className="progress-meter"><span>{completionPercent}% concluído</span><progress max={slides.length} value={count} aria-label="Exercícios concluídos" /></div>
-        <label className="stage-picker">Etapa
-          <select value={slide?.id ?? ''} onChange={event => go(event.target.value)}>
+        <div className="stage-picker">
+          <label htmlFor="stage-select">Etapa</label>
+          <select id="stage-select" value={slide?.id ?? ''} onChange={event => go(event.target.value)}>
             {!slide && <option value="" disabled>Escolha uma etapa</option>}
             {chapters.map(section => <optgroup key={section.id} label={section.title}>
               {slides.map((item, index) => item.chapter === section.id && <option key={item.id} value={item.id}>{index + 1}. {item.title}</option>)}
             </optgroup>)}
           </select>
-        </label>
+        </div>
       </div>
     </header>
     <main id="conteudo" tabIndex={-1} className="deck">
