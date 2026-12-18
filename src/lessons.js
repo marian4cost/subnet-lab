@@ -1,9 +1,3 @@
-export const chapters = [
-  { id: 'bits', title: 'Bits e máscaras' },
-  { id: 'blocos', title: 'Limites da sub-rede' },
-  { id: 'projeto', title: 'Planejamento com VLSM' },
-]
-
 export const slides = [
   {
     id: 'ipv4', chapter: 'bits', title: 'O que o prefixo separa?',
@@ -67,8 +61,15 @@ export const slides = [
   },
   {
     id: 'projeto-final', chapter: 'projeto', title: 'Resolva um plano de rede',
-    lead: 'Uma escola tem 192.168.40.0/24 para três setores de 90, 40 e 12 hosts. Escolha o CIDR pelo menor bloco que atende e aloque cada setor a partir do primeiro início válido.',
-    example: { type: 'formula', label: 'Roteiro para montar o plano', rows: [['01', 'Teste 2ʰ − 2 para cada demanda.'], ['02', 'Calcule o prefixo com 32 − h.'], ['03', 'Avance pelo tamanho total de cada bloco.']], caption: 'Preencha cada setor no formato de endereço de rede com prefixo, como 192.168.40.0/24.' },
-    exercise: { question: 'Qual rede e CIDR você atribui a cada setor?', type: 'fields', fields: [{ label: 'Setor de 90 hosts', expected: '192.168.40.0/25' }, { label: 'Setor de 40 hosts', expected: '192.168.40.128/26' }, { label: 'Setor de 12 hosts', expected: '192.168.40.192/28' }], hint: 'O primeiro bloco precisa de 128 endereços. Para os seguintes, teste blocos de 64 e de 16.', success: 'Os três blocos ocupam .0–.127, .128–.191 e .192–.207. Sobram os endereços de .208 a .255.' },
+    lead: 'A escola tem 192.168.40.0/24. Você tem três reservas de tamanho diferente. Conecte cada setor ao menor bloco capaz de atendê-lo, seguindo a ordem de alocação.',
+    example: { type: 'formula', label: 'Roteiro para montar o plano', rows: [['01', 'Teste 2ʰ − 2 para cada demanda.'], ['02', 'Calcule o prefixo com 32 − h.'], ['03', 'Avance pelo tamanho total de cada bloco.']], caption: 'Verifique os limites de cada faixa antes de ativar a configuração.' },
+    exercise: {
+      question: 'Conecte cada setor à sua faixa IPv4.', type: 'assign',
+      sectors: [{ label: 'Laboratório', hosts: 90 }, { label: 'Secretaria', hosts: 40 }, { label: 'Coordenação', hosts: 12 }],
+      pools: ['192.168.40.128/26', '192.168.40.192/28', '192.168.40.0/25'],
+      expected: [2, 0, 1],
+      hint: 'O laboratório precisa do /25. Depois compare os 62 hosts de um /26 com os 14 hosts de um /28.',
+      success: 'Os três blocos ocupam .0–.127, .128–.191 e .192–.207. Sobram os endereços de .208 a .255.',
+    },
   },
 ]
