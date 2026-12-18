@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Check, FlaskConical, List } from 'lucide-react'
-import { chapters, slides } from './lessons'
+import { Check, FlaskConical, Map, Network } from 'lucide-react'
+import { slides } from './lessons'
+import { missions, missionStatus, nextStage, readRoute } from './missions'
+import { MissionChecklist, MissionMap } from './NetworkBoard'
 import { Bits, StudyVisual } from './StudyVisual'
 import { Lab } from './Lab'
 import { weights } from './subnet'
@@ -9,25 +11,15 @@ import './style.css'
 
 const storageKey = 'subnet-lab-study-v2'
 const slideIds = new Set(slides.map(slide => slide.id))
-const aliases = { bits: 'ipv4', blocos: 'capacidade', projeto: 'demanda', desafios: 'projeto-final' }
-const first = slides[0].id
-
 function readProgress() {
   try {
     const stored = JSON.parse(localStorage.getItem(storageKey))
-    return {
-      completed: Array.isArray(stored?.completed) ? stored.completed.filter(id => slideIds.has(id)) : [],
-      last: slideIds.has(stored?.last) ? stored.last : first,
-    }
+    return Array.isArray(stored?.completed)
+      ? [...new Set(stored.completed.filter(id => slideIds.has(id)))]
+      : []
   } catch {
-    return { completed: [], last: first }
+    return []
   }
-}
-
-function readRoute(last) {
-  const hash = location.hash.slice(1)
-  if (hash === 'sumario' || hash === 'laboratorio') return hash
-  return Object.hasOwn(aliases, hash) ? aliases[hash] : slideIds.has(hash) ? hash : last
 }
 
 function compareIp(value, expected) {
@@ -38,8 +30,38 @@ function compareIp(value, expected) {
 function initialAnswer(exercise, complete) {
   if (exercise.type === 'bits') return weights.map((_, index) => complete && index < exercise.expected)
   if (exercise.type === 'fields') return exercise.fields.map(field => complete ? field.expected : '')
+  if (exercise.type === 'assign') return complete ? exercise.expected : exercise.sectors.map(() => null)
   if (exercise.type === 'choice') return complete ? exercise.expected : null
   return complete ? String(exercise.expected) : ''
+}
+
+function AllocationExercise({ exercise, value, onChange, checks }) {
+  const [sector, setSector] = useState(0)
+
+  function connect(pool) {
+    const linked = value.map((choice, index) => index === sector ? pool : choice === pool ? null : choice)
+    onChange(linked)
+    const next = linked.findIndex(choice => choice === null)
+    if (next >= 0) setSector(next)
+  }
+
+  return <div className="assignment">
+    <div className="sector-list" role="group" aria-label="Setores da escola">
+      {exercise.sectors.map((item, index) => <button type="button" key={item.label} aria-pressed={sector === index}
+        className={checks[index] === false ? 'port-error' : ''} onClick={() => setSector(index)}>
+        <span>{item.label} <small>{item.hosts} hosts</small></span>
+        <strong>{value[index] === null ? 'Sem faixa' : exercise.pools[value[index]]}</strong>
+      </button>)}
+    </div>
+    <div className="pool-list" role="group" aria-label={'Faixas para ' + exercise.sectors[sector].label}>
+      {exercise.pools.map((pool, index) => {
+        const owner = value.indexOf(index)
+        return <button type="button" key={pool} onClick={() => connect(index)}>
+          <code>{pool}</code> <small>{owner === -1 ? 'Disponível' : exercise.sectors[owner].label}</small>
+        </button>
+      })}
+    </div>
+  </div>
 }
 
 function Exercise({ exercise, complete, onComplete }) {
@@ -48,7 +70,8 @@ function Exercise({ exercise, complete, onComplete }) {
   const [showHint, setShowHint] = useState(false)
   const [fieldChecks, setFieldChecks] = useState([])
   const solved = feedback === 'correct'
-  const hasAnswer = exercise.type === 'bits' || (exercise.type === 'fields' ? value.every(field => field.trim()) : value !== null && String(value).trim() !== '')
+  const hasAnswer = exercise.type === 'bits'
+    || (Array.isArray(value) ? value.every(field => field !== null && String(field).trim()) : value !== null && String(value).trim() !== '')
 
   function change(next) {
     setValue(next)
@@ -66,6 +89,10 @@ function Exercise({ exercise, complete, onComplete }) {
       const checks = exercise.fields.map((field, index) => compareIp(value[index], field.expected))
       setFieldChecks(checks)
       correct = checks.every(Boolean)
+    } else if (exercise.type === 'assign') {
+      const checks = value.map((pool, index) => pool === exercise.expected[index])
+      setFieldChecks(checks)
+      correct = checks.every(Boolean)
     } else if (exercise.type === 'choice') {
       correct = value === exercise.expected
     } else if (exercise.type === 'number') {
@@ -78,7 +105,7 @@ function Exercise({ exercise, complete, onComplete }) {
   }
 
   return <form className="exercise" onSubmit={verify} aria-labelledby="exercise-title">
-    <h2 id="exercise-title">Exercício da etapa</h2>
+    <h2 id="exercise-title">Sua vez</h2>
     <p id="exercise-question" className="exercise-question">{exercise.question}</p>
     <fieldset disabled={solved}>
       <legend className="sr-only">Sua resposta</legend>
@@ -86,6 +113,7 @@ function Exercise({ exercise, complete, onComplete }) {
         <Bits selected={value} onToggle={index => change(value.map((active, bit) => bit === index ? !active : active))} />
         <p className="current-sum" aria-live="polite">Soma selecionada <strong>{weights.reduce((sum, weight, index) => sum + (value[index] ? weight : 0), 0)}</strong></p>
       </>}
+      {exercise.type === 'assign' && <AllocationExercise exercise={exercise} value={value} onChange={change} checks={fieldChecks} />}
       {exercise.type === 'choice' && <div className="choices">{exercise.choices.map((choice, index) => <label key={choice}>
         <input type="radio" name="answer" checked={value === index} onChange={() => change(index)} />{choice}
       </label>)}</div>}
@@ -106,8 +134,8 @@ function Exercise({ exercise, complete, onComplete }) {
       </label>}
     </fieldset>
     <div className="exercise-actions">
-      {solved ? <button className="button secondary" type="button" onClick={() => { change(initialAnswer(exercise, false)); setShowHint(false) }}>Refazer exercício</button> : <>
-        <button className="button primary" disabled={!hasAnswer}>Conferir</button>
+      {solved ? <button className="button secondary" type="button" onClick={() => { change(initialAnswer(exercise, false)); setShowHint(false) }}>Refazer ação</button> : <>
+        <button className="button primary" disabled={!hasAnswer}>{exercise.type === 'assign' ? 'Validar rede' : 'Testar resposta'}</button>
         <button className="button text-button" type="button" aria-expanded={showHint} onClick={() => setShowHint(!showHint)}>{showHint ? 'Ocultar dica' : 'Ver dica'}</button>
       </>}
     </div>
@@ -119,37 +147,22 @@ function Exercise({ exercise, complete, onComplete }) {
   </form>
 }
 
-function DeckMap({ completed, go }) {
-  return <article className="deck-page" aria-labelledby="map-title">
-    <div className="slide-topic">Redes de computadores</div>
-    <h1 id="map-title">Sumário da aula</h1>
-    <p className="lead">Escolha uma etapa para estudar ou revisar. As etapas concluídas têm um visto.</p>
-    <div className="chapter-list">
-      {chapters.map((chapter, index) => <section key={chapter.id} className="chapter">
-        <h2>{index + 1}. {chapter.title}</h2>
-        <ul>{slides.filter(slide => slide.chapter === chapter.id).map(slide => (
-          <li key={slide.id}><button className="map-link" onClick={() => go(slide.id)}>{slide.title}{completed.includes(slide.id) && <span aria-label="Concluída"><Check size={17} /></span>}</button></li>
-        ))}</ul>
-      </section>)}
-    </div>
-  </article>
-}
-
 function App() {
-  const [progress, setProgress] = useState(readProgress)
-  const [route, setRoute] = useState(() => readRoute(progress.last))
-  const slideIndex = slides.findIndex(slide => slide.id === route)
-  const slide = slides[slideIndex]
-  const chapter = slide && chapters.find(section => section.id === slide.chapter)
-  const complete = slide && progress.completed.includes(slide.id)
-  const count = progress.completed.length
-  const completionPercent = Math.round(100 * count / slides.length)
+  const [completed, setCompleted] = useState(readProgress)
+  const [hash, setHash] = useState(() => location.hash.slice(1))
+  const route = readRoute(hash, completed)
+  const stage = slides.find(item => item.id === route)
+  const mission = stage && missions.find(item => item.id === stage.chapter)
+  const missionIndex = mission && missions.indexOf(mission)
+  const stageIndex = mission && mission.stages.indexOf(stage)
+  const complete = stage && completed.includes(stage.id)
+  const missionComplete = mission && missionStatus(mission, completed).complete
+  const following = stage && mission.stages[stageIndex + 1]
+  const next = nextStage(completed)
 
   useEffect(() => {
     function navigate() {
-      const current = readRoute(readProgress().last)
-      setRoute(current)
-      if (slideIds.has(current)) setProgress(previous => ({ ...previous, last: current }))
+      setHash(location.hash.slice(1))
       window.scrollTo(0, 0)
       document.getElementById('conteudo')?.focus({ preventScroll: true })
     }
@@ -158,85 +171,64 @@ function App() {
   }, [])
 
   useEffect(() => {
-    try { localStorage.setItem(storageKey, JSON.stringify(progress)) } catch { /* A sessão funciona sem armazenamento. */ }
-  }, [progress])
+    try { localStorage.setItem(storageKey, JSON.stringify({completed})) } catch { /* A sessão funciona sem armazenamento. */ }
+  }, [completed])
 
-  useEffect(() => {
-    function navigateWithKeys(event) {
-      if (event.target.closest('input, select, button, textarea, a, [contenteditable]') ||
-          event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return
-      const offset = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0
-      if (offset && slide && slides[slideIndex + offset]) {
-        event.preventDefault()
-        location.hash = slides[slideIndex + offset].id
-      }
-    }
-    window.addEventListener('keydown', navigateWithKeys)
-    return () => window.removeEventListener('keydown', navigateWithKeys)
-  }, [slide, slideIndex])
-
-  function go(id) {
-    location.hash = id
-  }
+  function go(id) { location.hash = id }
 
   function markComplete() {
-    setProgress(previous => previous.completed.includes(slide.id) ? previous : ({
-      ...previous, completed: [...previous.completed, slide.id],
-    }))
+    setCompleted(previous => previous.includes(stage.id) ? previous : [...previous, stage.id])
   }
 
   return <div className="app">
-    <a className="skip-link" href="#conteudo" onClick={event => { event.preventDefault(); document.getElementById('conteudo')?.focus() }}>Ir para o slide</a>
-    <header className="study-toolbar">
-      <div className="toolbar-brand">
-        <button className="button syllabus" onClick={() => go('sumario')} aria-current={route === 'sumario' ? 'page' : undefined}><List size={17} /> Sumário</button>
-        <div><strong>Subnet Lab</strong><span>Máscaras e sub-redes IPv4</span></div>
-      </div>
-      <div className="toolbar-controls">
-        <button className="button lab-link" onClick={() => go('laboratorio')} aria-current={route === 'laboratorio' ? 'page' : undefined}><FlaskConical size={17} /> Laboratório</button>
-        <div className="progress-meter"><span>{completionPercent}% concluído</span><progress max={slides.length} value={count} aria-label="Exercícios concluídos" /></div>
-        <div className="stage-picker">
-          <label htmlFor="stage-select">Etapa</label>
-          <select id="stage-select" value={slide?.id ?? ''} onChange={event => go(event.target.value)}>
-            {!slide && <option value="" disabled>Escolha uma etapa</option>}
-            {chapters.map(section => <optgroup key={section.id} label={section.title}>
-              {slides.map((item, index) => item.chapter === section.id && <option key={item.id} value={item.id}>{index + 1}. {item.title}</option>)}
-            </optgroup>)}
-          </select>
-        </div>
+    <a className="skip-link" href="#conteudo" onClick={event => { event.preventDefault(); document.getElementById('conteudo')?.focus() }}>Ir para o conteúdo</a>
+    <header className="workbench-header">
+      <div className="header-inner">
+        <button className="brand" type="button" onClick={() => go('mapa')} aria-label="Subnet Lab, mapa de missões">
+          <span className="brand-mark"><Network size={22} /></span><strong>Subnet Lab</strong>
+        </button>
+        <nav aria-label="Navegação da bancada">
+          <button type="button" className="header-link" aria-current={route === 'mapa' || stage ? 'page' : undefined} onClick={() => go('mapa')}><Map size={17} /> Missões</button>
+          <button type="button" className="header-link" aria-current={route === 'laboratorio' ? 'page' : undefined} onClick={() => go('laboratorio')}><FlaskConical size={17} /> Laboratório</button>
+        </nav>
+        <div className="header-progress"><progress max={slides.length} value={completed.length} aria-label="Ações concluídas" /><span>{completed.length}/{slides.length} ações</span></div>
       </div>
     </header>
-    <main id="conteudo" tabIndex={-1} className="deck">
-      {slide && <article key={slide.id} className="deck-page slide" aria-label={'Etapa ' + (slideIndex + 1) + ' de ' + slides.length}>
-        <div className="slide-topic">{chapter.title}</div>
-        <h1>{slide.title}</h1>
-        <p className="lead">{slide.lead}</p>
-        <div className="slide-body">
-          <StudyVisual example={slide.example} />
-          <Exercise exercise={slide.exercise} complete={complete} onComplete={markComplete} />
+    <main id="conteudo" tabIndex={-1} className="workbench">
+      {route === 'mapa' && <MissionMap completed={completed} go={go} />}
+      {stage && <article key={stage.id} className={'mission-page mission-' + missionIndex}>
+        <div className="mission-heading">
+          <button type="button" className="button text-button" onClick={() => go('mapa')}><Map size={17} /> Mapa de missões</button>
+          <p className="section-label">MISSÃO {missionIndex + 1} · {mission.title}</p>
+          <h1>{stage.title}</h1>
+          <p className="lead">{stage.lead}</p>
         </div>
-        {count === slides.length && <p className="feedback success completion"><Check size={18} /> Você concluiu as {slides.length} etapas. Use o sumário para revisar qualquer cálculo.</p>}
+        <div className="mission-layout">
+          <MissionChecklist mission={mission} completed={completed} current={stage.id} go={go} />
+          <div className="mission-work">
+            <div className="activity-grid">
+              <StudyVisual example={stage.example} />
+              <Exercise exercise={stage.exercise} complete={complete} onComplete={markComplete} />
+            </div>
+            <div className={'mission-result' + (complete ? ' cleared' : '')} aria-live="polite">
+              <div>
+                <strong>{missionComplete && !following ? mission.reward : complete ? 'Ação concluída' : 'Ação ' + (stageIndex + 1) + ' de ' + mission.stages.length}</strong>
+                <p>{complete ? (missionComplete && !following ? 'Missão concluída. O mapa da escola já mostra esta alteração.' : 'A próxima ação está liberada.') : 'Valide sua resposta para avançar na missão.'}</p>
+              </div>
+              <button className="button primary" disabled={!complete} onClick={() => go(following?.id ?? (completed.length === slides.length ? 'mapa' : next?.id ?? 'mapa'))}>
+                {following ? 'Próxima ação' : completed.length === slides.length ? 'Ver rede em operação' : 'Continuar a operação'}
+              </button>
+            </div>
+          </div>
+        </div>
       </article>}
-      {route === 'sumario' && <DeckMap completed={progress.completed} go={go} />}
-      {route === 'laboratorio' && <article className="deck-page">
-        <div className="slide-topic">Prática livre</div>
+      {route === 'laboratorio' && <article className="lab-page">
+        <p className="section-label">Prática livre</p>
         <h1>Laboratório de IPv4</h1>
-        <p className="lead">Teste suas próprias máscaras, divida uma rede em blocos iguais ou compare o caminho de um pacote.</p>
+        <p className="lead">Experimente outros prefixos, divida redes em blocos iguais ou acompanhe o caminho de um pacote.</p>
         <Lab />
       </article>}
     </main>
-    <footer className="study-footer">
-      <div className="footer-progress">
-        <span>{slide ? 'Etapa ' + (slideIndex + 1) + ' de ' + slides.length : count + ' de ' + slides.length + ' etapas concluídas'}</span>
-        {complete && <span className="completed-label"><Check size={16} /> Concluída</span>}
-      </div>
-      <nav aria-label="Ações de estudo">
-        {slide ? <>
-          <button className="button secondary" disabled={slideIndex === 0} onClick={() => go(slides[slideIndex - 1].id)}>Anterior</button>
-          <button className="button primary" onClick={() => go(slides[slideIndex + 1]?.id ?? 'sumario')}>{slideIndex < slides.length - 1 ? 'Próxima etapa' : 'Ver sumário'}</button>
-        </> : <button className="button primary" onClick={() => go(progress.last)}>Voltar à aula</button>}
-      </nav>
-    </footer>
   </div>
 }
 
