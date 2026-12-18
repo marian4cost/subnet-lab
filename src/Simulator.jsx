@@ -3,6 +3,8 @@ import { Activity, Check, CircleAlert, EthernetPort, Laptop, Lightbulb, Router }
 import {
   challenges, gradeNetwork, ping, readPort, readStation, restoreNetwork, rooms, stations,
 } from './networkSimulator'
+import { TopologyBuilder } from './TopologyBuilder'
+import { gradeWiring, partById, pingWiring, restoreTopology } from './topology'
 import './simulator.css'
 
 const storageKey = 'subnet-lab-network-v1'
@@ -18,7 +20,9 @@ function loadNetworks() {
   const saved = readSavedState()
   return Object.fromEntries(challenges.map(({id}) => [id, {
     network: restoreNetwork(id, saved?.[id]?.network),
-    validated: saved?.[id]?.validated === true,
+    topology: id === 'montagem' ? restoreTopology(saved?.[id]?.topology) : null,
+    validated: saved?.[id]?.validated === true
+      && (id !== 'montagem' || gradeWiring(restoreTopology(saved?.[id]?.topology)).ok),
   }]))
 }
 
@@ -130,7 +134,7 @@ function Configuration({ selected, select, network, apply }) {
   </section>
 }
 
-function ConnectionTools({ network, challenge, onResult, result, select, markValidated }) {
+function ConnectionTools({ network, topology, challenge, onResult, result, select, markValidated }) {
   const [source, setSource] = useState('lab-a')
   const [target, setTarget] = useState('lab-b')
   const [hint, setHint] = useState(false)
@@ -138,12 +142,15 @@ function ConnectionTools({ network, challenge, onResult, result, select, markVal
   function runPing(event) {
     event.preventDefault()
     setHint(false)
-    onResult(ping(network, source, target), { source, target })
+    const wiring = topology ? pingWiring(topology, source, target) : null
+    const outcome = wiring?.ok === false ? wiring : ping(network, source, target)
+    onResult(outcome, { source, target, cables: wiring?.cables ?? [] })
   }
 
   function validate() {
     setHint(false)
-    const checked = gradeNetwork(network)
+    const wiring = topology && gradeWiring(topology)
+    const checked = wiring?.ok === false ? wiring : gradeNetwork(network)
     onResult(checked)
     markValidated(checked.ok)
   }
@@ -186,12 +193,14 @@ function ConnectionTools({ network, challenge, onResult, result, select, markVal
 
 export function Simulator({ device }) {
   const [states, setStates] = useState(loadNetworks)
-  const [challenge, setChallenge] = useState(loadChallenge)
+  const [challenge, setChallenge] = useState(() => device === 'montagem' ? 'montagem' : loadChallenge())
   const [selected, setSelected] = useState(() => selectedDevice(device))
   const [result, setResult] = useState(null)
   const [packet, setPacket] = useState(null)
   const [transmission, setTransmission] = useState(0)
-  const { network, validated } = states[challenge]
+  const { network, topology, validated } = states[challenge]
+  const deviceId = selected.startsWith('porta-') ? 'router' : selected
+  const canConfigure = !topology || (Object.hasOwn(topology.positions, deviceId) && partById[deviceId]?.kind !== 'switch')
   const active = challenges.find(item => item.id === challenge)
   const total = challenges.filter(item => states[item.id].validated).length
 
@@ -206,11 +215,18 @@ export function Simulator({ device }) {
 
   function apply(group, id, draft) {
     setStates(previous => ({ ...previous, [challenge]: {
-      validated: false,
+      ...previous[challenge], validated: false,
       network: { ...network, [group]: { ...network[group], [id]: draft } },
     }}))
     setResult(null)
     setPacket(null)
+  }
+
+  function updateTopology(next, structural) {
+    setStates(previous => ({ ...previous, [challenge]: {
+      ...previous[challenge], topology: next, validated: !structural && previous[challenge].validated,
+    }}))
+    if (structural) { setResult(null); setPacket(null) }
   }
 
   function markValidated(value) {
@@ -223,6 +239,7 @@ export function Simulator({ device }) {
     setPacket(isPing ? {
       mode: outcome.mode,
       id: transmission + 1,
+      cables: ids.cables,
       source: stations.find(item => item.id === ids.source),
       target: stations.find(item => item.id === ids.target),
     } : null)
@@ -239,16 +256,22 @@ export function Simulator({ device }) {
     </header>
     <div className="sim-challenges" role="group" aria-label="Cenário de estudo">
       {challenges.map(item => <button key={item.id} className="button secondary" type="button" aria-pressed={item.id === challenge}
-        onClick={() => { if (challenge !== item.id) { setChallenge(item.id); setResult(null); setPacket(null) } }}>
+        onClick={() => { if (challenge !== item.id) { setChallenge(item.id); setSelected('porta-lab'); setResult(null); setPacket(null) } }}>
         {states[item.id].validated && <Check size={17} />}{item.title}
       </button>)}
     </div>
     <p className="sim-brief">{active.detail}</p>
     <div className="sim-workspace">
-      <Topology selected={selected} select={id => select(id, window.matchMedia('(max-width: 760px)').matches)} network={network} packet={packet} validated={validated} />
-      <Configuration key={challenge + selected} selected={selected} select={select} network={network} apply={apply} />
+      {topology
+        ? <TopologyBuilder topology={topology} update={updateTopology} select={select} selected={selected} packet={packet} />
+        : <Topology selected={selected} select={id => select(id, window.matchMedia('(max-width: 760px)').matches)} network={network} packet={packet} validated={validated} />}
+      {canConfigure ? <Configuration key={challenge + selected} selected={selected} select={select} network={network} apply={apply} />
+        : <section className="sim-config builder-inspector" id="sim-config">
+          <div className="sim-panel-head"><h2>{partById[deviceId]?.kind === 'switch' ? partById[deviceId].label : 'Configuração'}</h2></div>
+          <p>{partById[deviceId]?.kind === 'switch' ? 'O switch liga os dois PCs da sala ao roteador. Neste exercício, ele precisa apenas dos cabos.' : 'Adicione o roteador ou um PC. Clique nele no mapa para configurar IP, máscara e gateway.'}</p>
+        </section>}
     </div>
-    <ConnectionTools key={challenge} network={network} challenge={challenge} onResult={showResult} result={result} select={select} markValidated={markValidated} />
+    <ConnectionTools key={challenge} network={network} topology={topology} challenge={challenge} onResult={showResult} result={result} select={select} markValidated={markValidated} />
     <p className="sim-footnote">O modelo usa três LANs cabeadas e um roteador com rotas diretamente conectadas. Aqui você pratica IP, máscara, gateway e divisão de endereços.</p>
   </article>
 }

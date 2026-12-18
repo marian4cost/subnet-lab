@@ -12,7 +12,7 @@ export const stations = rooms.flatMap(room => ['A', 'B'].map(letter => ({
 
 export const challenges = [
   { id: 'reparo', title: 'Encontre as falhas', detail: 'A escola está cabeada, mas três estações ficaram com parâmetros incorretos. Use os pings para encontrar e corrigir as falhas.' },
-  { id: 'montagem', title: 'Monte do zero', detail: 'Planeje o VLSM de 192.168.40.0/24 e configure uma porta do roteador e dois computadores por sala. As demandas já incluem o gateway.' },
+  { id: 'montagem', title: 'Monte do zero', detail: 'Monte os três enlaces com roteador, switches e PCs. Depois, divida 192.168.40.0/24 com VLSM e valide a escola. As demandas já incluem o gateway.' },
 ]
 
 const parent = subnet('192.168.40.0', 24)
